@@ -1,0 +1,181 @@
+{
+  "retrievedOn": "2026-12-21",
+  "reports": [
+    {
+      "certificate": "3389",
+      "rssd": "844567",
+      "date": "20251231",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=844567&date=12312025&idType=ID_RSSD",
+      "sdfSha256": "89cb333b209602b1a8ac8702a338e80781a732880d3ccfead86b2fbc679c309d",
+      "fields": {
+        "RCON2170": 1083598,
+        "RCON2122": 570687
+      }
+    },
+    {
+      "certificate": "3389",
+      "rssd": "844567",
+      "date": "20260331",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=844567&date=03312026&idType=ID_RSSD",
+      "sdfSha256": "4c15b12b68fe7e16415c462fc16d0d5c7add5358935671c5d6ddd8c563b873eb",
+      "fields": {
+        "RCON2170": 1139913,
+        "RCON2122": 558582
+      }
+    },
+    {
+      "certificate": "3389",
+      "rssd": "844567",
+      "date": "20260630",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=844567&date=06302026&idType=ID_RSSD",
+      "sdfSha256": "246d4eafec8241ba90e40d562ae55522f4387e8a5cf1f604ea27f833d94b17d8",
+      "fields": {
+        "RCON2170": 1161379,
+        "RCON2200": 968349,
+        "RCON2122": 592072,
+        "RCON5369": 0,
+        "RCONB529": 582644,
+        "RCON1403": 10451,
+        "RCON1407": 0,
+        "RCON3123": 9428,
+        "RCON3128": 0,
+        "RCOALE74": 0,
+        "RCOA7204": 8.9914,
+        "RCOA7205": 16.3536,
+        "RCOA8274": 104938,
+        "RCOAA224": 1167095,
+        "RCOA3792": 113641,
+        "RCOAA223": 694899,
+        "RCONF158": 18647,
+        "RCONF159": 97688,
+        "RCON1460": 4472,
+        "RCONF160": 152966,
+        "RCONF161": 73846,
+        "RIAD4340": 5381,
+        "RIAD4074": 16933,
+        "RIAD4635": 412,
+        "RIAD4605": 123
+      }
+    },
+    {
+      "certificate": "3389",
+      "rssd": "844567",
+      "date": "20260930",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=844567&date=09302026&idType=ID_RSSD",
+      "sdfSha256": "f50252ef17d3abf8552f0d41291e98d441490f02e3c992bb608e908c6473a693",
+      "fields": {
+        "RCON2170": 1163633,
+        "RCON2200": 941905,
+        "RCON2122": 625497,
+        "RCON5369": 0,
+        "RCONB529": 616016,
+        "RCON1403": 10407,
+        "RCON1407": 0,
+        "RCON3123": 9481,
+        "RCON3128": 0,
+        "RCOALE74": 0,
+        "RCOA7204": 8.9467,
+        "RCOA7205": 15.921,
+        "RCOA8274": 107019,
+        "RCOAA224": 1196187,
+        "RCOA3792": 116151,
+        "RCOAA223": 729546,
+        "RCONF158": 15086,
+        "RCONF159": 73567,
+        "RCON1460": 3274,
+        "RCONF160": 169599,
+        "RCONF161": 112516,
+        "RIAD4340": 8852,
+        "RIAD4074": 26339,
+        "RIAD4635": 564,
+        "RIAD4605": 178
+      }
+    },
+    {
+      "certificate": "58281",
+      "rssd": "3388482",
+      "date": "20251231",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=3388482&date=12312025&idType=ID_RSSD",
+      "sdfSha256": "ed4c9f225491fc8d64e3379876bde2ad3b15e442495f75e743f90c3906079cb6",
+      "fields": {
+        "RCON2170": 1366841,
+        "RCON2122": 1081696
+      }
+    },
+    {
+      "certificate": "58281",
+      "rssd": "3388482",
+      "date": "20260331",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=3388482&date=03312026&idType=ID_RSSD",
+      "sdfSha256": "f2f2c64adf6d122628d12d820ced3d5408e357c5afaea92554849cfbc6d85feb",
+      "fields": {
+        "RCON2170": 1422849,
+        "RCON2122": 1099436
+      }
+    },
+    {
+      "certificate": "58281",
+      "rssd": "3388482",
+      "date": "20260630",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=3388482&date=06302026&idType=ID_RSSD",
+      "sdfSha256": "54f1bcd26ec4fd92bfa30b0c91f41b7c0efbdf89dd1abb463d28201de6a60759",
+      "fields": {
+        "RCON2170": 1442372,
+        "RCON2200": 1239018,
+        "RCON2122": 1153669,
+        "RCON5369": 0,
+        "RCONB529": 1139936,
+        "RCON1403": 7888,
+        "RCON1407": 0,
+        "RCON3123": 13733,
+        "RCON3128": 0,
+        "RCOALE74": 0,
+        "RCOA7204": 11.2523,
+        "RCOA7205": 13.5588,
+        "RCOA8274": 156979,
+        "RCOAA224": 1395078,
+        "RCOA3792": 171687,
+        "RCOAA223": 1266239,
+        "RCONF158": 18505,
+        "RCONF159": 73671,
+        "RCON1460": 89785,
+        "RCONF160": 183090,
+        "RCONF161": 460068,
+        "RIAD4340": 7822,
+        "RIAD4074": 27097,
+        "RIAD4635": 0,
+        "RIAD4605": 0
+      }
+    },
+    {
+      "certificate": "58281",
+      "rssd": "3388482",
+      "date": "20260930",
+      "downloadPage": "https://cdr.ffiec.gov/public/ViewFacsimileDirect.aspx?ds=call&id=3388482&date=09302026&idType=ID_RSSD",
+      "sdfSha256": "411933c43353ba543c50082a0ad546e24a65fdcea6686927093e479455410077",
+      "fields": {
+        "RCON2170": 1474457,
+        "RCON2200": 1274924,
+        "RCON2122": 1183819,
+        "RCON5369": 0,
+        "RCONB529": 1169471,
+        "RCON1403": 4183,
+        "RCON1407": 0,
+        "RCON3123": 14348,
+        "RCOALE74": 1,
+        "RCOA7204": 11.1293,
+        "RCOA8274": 161901,
+        "RCOAA224": 1454733,
+        "RCONF158": 10355,
+        "RCONF159": 72273,
+        "RCON1460": 90319,
+        "RCONF160": 184586,
+        "RCONF161": 489612,
+        "RIAD4340": 12445,
+        "RIAD4074": 41975,
+        "RIAD4635": 0,
+        "RIAD4605": 0
+      }
+    }
+  ]
+}

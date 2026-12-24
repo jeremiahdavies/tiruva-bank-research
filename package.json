@@ -1,0 +1,39 @@
+{
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cf": "^1.4.0",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261216.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  },
+  "name": "bank-research-assistant",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.5"
+  },
+  "scripts": {
+    "build": "npm run build:core && npm run build:web",
+    "test": "npm run build:core && node --test --test-isolation=none dist/test/*.test.js",
+    "brief": "npm run --silent build:core && node --use-env-proxy dist/src/cli.js",
+    "build:core": "tsc",
+    "build:web": "tsc -p web/tsconfig.json && vite build",
+    "serve": "node --use-env-proxy scripts/local-worker.mjs",
+    "dev": "npm run build:web && npm run serve",
+    "test:browser": "npm run build:web && playwright test",
+    "signals:review": "npm run --silent build:core && node scripts/signal-review.mjs",
+    "meeting:evaluate": "npm run --silent build:core && node --use-env-proxy scripts/meeting-evaluation.mjs",
+    "examples:import": "npm run --silent build:core && node scripts/import-reviewed-examples.mjs",
+    "build:release": "tsc -p web/tsconfig.json && cf build --mode release"
+  },
+  "private": true,
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

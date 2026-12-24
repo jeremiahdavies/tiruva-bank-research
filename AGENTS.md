@@ -1,0 +1,10 @@
+# Repository instructions
+
+- Read the [PRD](docs/PRD.md), [data dictionary](docs/DATA_DICTIONARY.md), and [evaluation plan](docs/EVALUATION.md) before changing analytical behavior. Update the affected documents with any approved change to scope, field mappings, formulas, or interpretation rules.
+- Keep the UI and API in one TypeScript project with one Cloudflare Worker. Reuse the BankFind client, metric calculations, and evidence between engagement templates.
+- Work with public or synthetic data. Keep tokens and secrets in local or Worker secret bindings and out of Git, fixtures, and logs. Keep case studies free of client-confidential material.
+- Resolve the active bank by FDIC certificate before requesting financials. Preserve distinct bank and top-holder identifiers, dated source records, period basis, units, and raw precision.
+- Use deterministic code for calculations and signal detection. Preserve reported zeroes and distinguish missing, inapplicable, and invalid data. Use the documented CBLR and denominator guards.
+- Give generated observations and questions valid evidence IDs. Require separate labels for facts, hypotheses, and follow-up. Block unsupported causal statements, supervisory ratings, compliance judgments, and risk labels without an approved basis.
+- Keep changes small and verify the normal entry points. Use fixed public or synthetic fixtures for repeatable checks and keep live API checks optional in CI.
+- Run `npm ci`, `npm test`, and `npm run test:browser` when changing the interactive brief. Use `npm run --silent signals:review` for the fixture decision ledger. Keep the approved provisional thresholds and excluded methodologies explicit. Use a mock for repeatable meeting-prep tests, keep model and prompt versions explicit, and only run the live evaluation with an authorized OpenAI API key. Require independent practitioner review before publishing AI recordings. Factual-only deployments can proceed with release approval and an empty recording catalog.

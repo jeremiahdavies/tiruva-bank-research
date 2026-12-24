@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "institutions": {
+    "source": {"url": "fixture:sparse/institutions", "retrievedAt": "2026-12-21T00:00:00Z"},
+    "total": 1,
+    "rows": [{"CERT": "999999999", "NAME": "Synthetic Sparse Data Bank", "ACTIVE": 1}]
+  },
+  "financials": {
+    "source": {"url": "fixture:sparse/financials", "retrievedAt": "2026-12-21T00:00:00Z"},
+    "total": 3,
+    "rows": [
+      {"CERT": "999999999", "REPDTE": "20251231", "ASSET": 275000},
+      {"CERT": "999999999", "REPDTE": "20260331", "ASSET": 280000, "DEP": 195000},
+      {"CERT": "999999999", "REPDTE": "20260930", "ASSET": 290000, "LNLSGR": 70000,
+       "LNAG": 0, "NCLNLS": 0, "LNATRESJ": 1200, "LNRESNCR": 999, "AVASSETJ": null,
+       "RBC1AAJ": 9, "CBLRIND": 0, "RWAJT": 0, "RBCRWAJ": 0}
+    ]
+  }
+}
