@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Institution, SearchResults } from "../src/bankfind.js";
 import type { exampleSummary } from "../src/recorded-examples.js";
 import type { BriefResponse } from "../src/worker.js";
 import { BriefView } from "./brief-view.js";
 import { Icon } from "./icons.js";
+import { initialWorkspace, readBriefSession, saveBriefSession } from "./brief-session.js";
+import type { BriefWorkspace } from "./brief-session.js";
 
 const examples = [
   { name: "PointBank", cert: "3389", location: "Pilot Point, TX" },
@@ -54,17 +56,26 @@ function location(bank: Institution) {
   return [bank.city, bank.state].filter(Boolean).join(", ");
 }
 
+const financialTables = () => document.querySelectorAll<HTMLElement>(".financial-group[id] .table-scroll");
+
 export function App() {
   const [recordedExamples, setRecordedExamples] = useState<ReturnType<typeof exampleSummary>[]>([]);
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("");
   const [search, setSearch] = useState<SearchState>({ kind: "idle" });
-  const [brief, setBrief] = useState<BriefState>({ kind: "idle" });
+  const [saved] = useState(readBriefSession);
+  const restore = useRef(saved);
+  const [workspace, setWorkspace] = useState<BriefWorkspace>(saved ? { engagement: saved.engagement, evidence: saved.evidence } : initialWorkspace);
+  const [brief, setBrief] = useState<BriefState>(saved ? { kind: "loading", bank: saved.bank } : { kind: "idle" });
   const pending = useRef<AbortController | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [focusSearch, setFocusSearch] = useState(false);
 
-  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    if (saved) void confirm(saved.bank, saved.recorded, true);
+    else saveBriefSession();
+    return () => pending.current?.abort();
+  }, [saved]);
   useEffect(() => {
     const controller = new AbortController();
     void requestJson<{ examples: ReturnType<typeof exampleSummary>[] }>("/api/examples", controller.signal).then(data => {
@@ -72,13 +83,46 @@ export function App() {
     }).catch(() => {});
     return () => controller.abort();
   }, []);
-  useEffect(() => {
-    if (brief.kind === "ready" || focusSearch) {
-      window.scrollTo(0, 0);
-      heading.current?.focus({ preventScroll: true });
-      setFocusSearch(false);
+  useLayoutEffect(() => {
+    if (brief.kind !== "ready" && !focusSearch) return;
+    const position = restore.current;
+    if (position && brief.kind === "ready") {
+      for (const table of financialTables()) {
+        const id = table.closest("section")?.id;
+        const offset = id ? position.tables[id] : undefined;
+        if (typeof offset === "number" && Number.isFinite(offset)) table.scrollLeft = offset;
+      }
+      window.scrollTo({ top: position.scroll, behavior: "instant" });
+      restore.current = undefined;
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
+    heading.current?.focus({ preventScroll: true });
+    setFocusSearch(false);
   }, [brief.kind, focusSearch]);
+
+  useEffect(() => {
+    if (brief.kind !== "ready") return;
+    const { certificate, name } = brief.data.institution;
+    const savePosition = () => {
+      const tables = Object.fromEntries([...financialTables()].flatMap(table => {
+        const id = table.closest("section")?.id;
+        return id && table.scrollLeft ? [[id, table.scrollLeft]] : [];
+      }));
+      saveBriefSession({
+        ...workspace, bank: { certificate, name }, recorded: brief.data.meetingPrepMode === "recorded",
+        scroll: window.scrollY, tables,
+      });
+    };
+    window.addEventListener("pagehide", savePosition);
+    return () => window.removeEventListener("pagehide", savePosition);
+  }, [brief, workspace]);
+
+  function clearSession() {
+    restore.current = undefined;
+    setWorkspace(initialWorkspace);
+    saveBriefSession();
+  }
 
   function startRequest() {
     pending.current?.abort();
@@ -89,6 +133,7 @@ export function App() {
 
   async function find(value: string, state: string) {
     const signal = startRequest();
+    clearSession();
     const term = value.trim();
     setBrief({ kind: "idle" });
     if (!term) {
@@ -106,7 +151,8 @@ export function App() {
     }
   }
 
-  async function confirm(bank: Institution, recorded = false) {
+  async function confirm(bank: Institution, recorded = false, resume = false) {
+    if (!resume) clearSession();
     const signal = startRequest();
     setBrief({ kind: "loading", bank });
     try {
@@ -137,12 +183,14 @@ export function App() {
 
   function changeFilters() {
     pending.current?.abort();
+    clearSession();
     setSearch({ kind: "idle" });
     setBrief({ kind: "idle" });
   }
 
   function back() {
     pending.current?.abort();
+    clearSession();
     setBrief({ kind: "idle" });
     setFocusSearch(true);
   }
@@ -158,7 +206,7 @@ export function App() {
       </div>
     </header>
     <main id="main" className="page-width">
-      {brief.kind === "ready" ? <BriefView brief={brief.data} onBack={back} onRefresh={signal => refreshBrief(brief.data, signal)} headingRef={heading} /> :
+      {brief.kind === "ready" ? <BriefView brief={brief.data} onBack={back} onRefresh={signal => refreshBrief(brief.data, signal)} headingRef={heading} workspace={workspace} onWorkspaceChange={setWorkspace} /> :
         <div className="search-page">
           <div className="page-intro">
             <h1 ref={heading} tabIndex={-1}>Find an institution</h1>
@@ -222,7 +270,7 @@ export function App() {
               {brief.kind === "loading" && <p className="notice" role="status">Loading the factual brief for {brief.bank.name}…</p>}
               {brief.kind === "error" && <div className="notice error" role="alert">
                 <span>{brief.message}</span>
-                <button className="button secondary" onClick={() => void confirm(brief.bank, brief.recorded)}>Retry brief</button>
+                <button className="button secondary" onClick={() => void confirm(brief.bank, brief.recorded, restore.current?.bank.certificate === brief.bank.certificate)}>Retry brief</button>
               </div>}
             </section>
             <aside className="example-panel" aria-labelledby="examples-title">

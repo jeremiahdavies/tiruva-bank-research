@@ -1,9 +1,9 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { metrics } from "../src/metrics.js";
 import type { Fact } from "../src/brief.js";
 import type { MetricId } from "../src/metrics.js";
 import { engagements, topicLabels } from "../src/signal-config.js";
-import type { Engagement } from "../src/signal-config.js";
+import type { Engagement, Topic } from "../src/signal-config.js";
 import type { Development, Movement, Signal } from "../src/signals.js";
 import type { BriefResponse } from "../src/worker.js";
 import { basisLabels } from "./financial-presentation.js";
@@ -75,10 +75,9 @@ function Evidence({ signal, facts }: { signal: Signal; facts: ReadonlyMap<string
   </div>;
 }
 
-function Observation({ group, facts, source, latest }: {
-  group: Development; facts: ReadonlyMap<string, Fact>; source: string; latest: string | undefined;
+function Observation({ group, facts, source, latest, open, onToggle }: {
+  group: Development; facts: ReadonlyMap<string, Fact>; source: string; latest: string | undefined; open: boolean; onToggle: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const evidenceId = useId();
   const context = group.related.find(signal => signal.metric === group.lead.metric &&
     signal.date === latest && (signal.date !== group.lead.date || signal.period !== group.lead.period)) ??
@@ -90,7 +89,7 @@ function Observation({ group, facts, source, latest }: {
       {context && <p className="development-summary recent-context"><Statement signal={context} /></p>}
     </div>
     <button type="button" className="development-toggle" aria-expanded={open} aria-controls={evidenceId}
-      onClick={() => setOpen(value => !value)}>
+      onClick={onToggle}>
       Evidence<span className="sr-only"> for {topicLabels[group.topic]}</span><Icon name="chevron" size={15} />
     </button>
     <div className="development-details" id={evidenceId} hidden={!open}>
@@ -107,8 +106,9 @@ function Observation({ group, facts, source, latest }: {
   </li>;
 }
 
-export function Developments({ brief, engagement, setEngagement }: {
+export function Developments({ brief, engagement, setEngagement, evidence, toggleEvidence }: {
   brief: BriefResponse; engagement: Engagement; setEngagement: (engagement: Engagement) => void;
+  evidence: Topic[]; toggleEvidence: (topic: Topic) => void;
 }) {
   const { groups, rankings, coverageSafeguards } = brief.developments;
   const ordered = rankings[engagement];
@@ -130,7 +130,8 @@ export function Developments({ brief, engagement, setEngagement }: {
     {ordered.length ? <ul className="development-list" aria-label={`Observations for ${engagements[engagement].label}`}>
       {ordered.map(topic => {
         const group = groups[topic];
-        return group && <Observation key={`${engagement}:${topic}`} group={group} facts={facts} source={brief.financialSource.url} latest={brief.quarters.at(-1)?.date} />;
+        return group && <Observation key={`${engagement}:${topic}`} group={group} facts={facts} source={brief.financialSource.url} latest={brief.quarters.at(-1)?.date}
+          open={evidence.includes(topic)} onToggle={() => toggleEvidence(topic)} />;
       })}
     </ul> : <p className="development-empty" role="status">No comparable movements met the configured thresholds.</p>}
     {coverageSafeguards.length > 0 && <details className="development-note">

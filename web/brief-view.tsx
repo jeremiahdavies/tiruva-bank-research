@@ -9,7 +9,7 @@ import { basisLabels, definitions, fieldGuide, groups } from "./financial-presen
 import { Icon } from "./icons.js";
 import { Developments } from "./developments.js";
 import { MeetingPrep } from "./meeting-prep.js";
-import type { Engagement } from "../src/signal-config.js";
+import type { BriefWorkspace } from "./brief-session.js";
 
 const amountFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const changeFormat = new Intl.NumberFormat("en-US", {
@@ -132,11 +132,12 @@ function MetricDialog({ id, brief, close }: { id: MetricId; brief: BriefResponse
   </dialog>;
 }
 
-export function BriefView({ brief, onBack, onRefresh, headingRef }: {
+export function BriefView({ brief, onBack, onRefresh, headingRef, workspace, onWorkspaceChange }: {
   brief: BriefResponse; onBack: () => void; onRefresh: (signal: AbortSignal) => Promise<void>; headingRef: RefObject<HTMLHeadingElement | null>;
+  workspace: BriefWorkspace; onWorkspaceChange: (workspace: BriefWorkspace) => void;
 }) {
   const { institution, quarters, comparisons } = brief;
-  const [engagement, setEngagement] = useState<Engagement>("general-discovery");
+  const { engagement, evidence } = workspace;
   const latest = quarters.at(-1);
   const [openMetric, setOpenMetric] = useState<MetricId | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -186,7 +187,11 @@ export function BriefView({ brief, onBack, onRefresh, headingRef }: {
       <a href="#sources-coverage">Sources & coverage</a>
     </nav>
 
-    <Developments brief={brief} engagement={engagement} setEngagement={setEngagement} />
+    <Developments brief={brief} engagement={engagement} evidence={evidence}
+      setEngagement={value => onWorkspaceChange({ engagement: value, evidence: [] })}
+      toggleEvidence={topic => onWorkspaceChange({
+        engagement, evidence: evidence.includes(topic) ? evidence.filter(item => item !== topic) : [...evidence, topic],
+      })} />
     <MeetingPrep key={`${brief.snapshotId}:${engagement}`} brief={brief} engagement={engagement} refresh={onRefresh} />
 
     <div className="financial-intro">

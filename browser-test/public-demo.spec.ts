@@ -38,13 +38,13 @@ test("public search stays factual and recorded evidence renders only on a matchi
   await expect(panel.getByText(/Which loan segments accounted/)).toBeVisible();
   await expect(panel.getByRole("button", { name: "Generate Meeting Prep" })).toHaveCount(0);
 
-  await page.goto("/");
+  await page.getByRole("button", { name: "Institution search" }).click();
   mismatch = true;
   await openExample.click();
   await expect(panel.getByText("No reviewed recording for this engagement.")).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Management questions" })).toHaveCount(0);
 
-  await page.goto("/");
+  await page.getByRole("button", { name: "Institution search" }).click();
   await page.getByLabel("Bank name or FDIC certificate").fill("3389");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: "Confirm PointBank, certificate 3389" }).click();

@@ -14,7 +14,7 @@ Screenshots show the local release build using live FDIC data. [Mobile view](doc
 
 1. Search by legal bank name or FDIC certificate, refine by state if needed, and confirm the institution. The brief identifies the insured bank separately from its regulatory top holder.
 2. Review five quarters of reported values, deterministic ratios, comparable period changes, and coverage gaps. Open metric definitions and Key Developments to inspect supporting facts, calculation inputs, reporting dates, and agency sources.
-3. Switch between General Discovery and Credit Risk Review to change the order of the developments considered for the meeting.
+3. Switch between General Discovery and Credit Risk Review to change the order of the developments considered for the meeting. Refreshing in the same tab reopens the brief with your focus, expanded evidence, and reading position.
 4. Use the factual brief to prepare for the meeting. The public release has no AI recordings or generation. Private generation and evaluation remain available for testing.
 
 ## Local setup

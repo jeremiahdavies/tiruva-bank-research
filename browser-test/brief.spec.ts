@@ -225,3 +225,38 @@ test("Key Developments abstains for missing comparisons in either lens", async (
   await expect(developments.getByRole("status")).toBeVisible();
   await expect(developments.getByRole("list")).toHaveCount(0);
 });
+
+test("refresh restores the bank, engagement, expanded evidence and reading position in this tab", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await search(page, "3389");
+  await confirm(page, "3389");
+  await page.getByLabel("Engagement focus").selectOption("credit-risk-review");
+  const evidence = page.getByRole("button", { name: "Evidence for Asset quality" });
+  await evidence.click();
+  const table = page.getByRole("region", { name: "Balance sheet financial table" });
+  const horizontal = await table.evaluate(node => {
+    node.scrollLeft = node.scrollWidth;
+    return node.scrollLeft;
+  });
+  expect(horizontal).toBeGreaterThan(0);
+  const vertical = await page.locator("#key-developments").evaluate(node => {
+    window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY + 120, behavior: "instant" });
+    return window.scrollY;
+  });
+  expect(vertical).toBeGreaterThan(0);
+
+  const [brief] = await Promise.all([
+    page.waitForResponse(response => response.url().includes("/api/brief?cert=3389")),
+    page.reload(),
+  ]);
+  expect(brief.ok()).toBe(true);
+  await expect(page.getByLabel("Engagement focus")).toHaveValue("credit-risk-review");
+  await expect(evidence).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(vertical, 0);
+  expect(await table.evaluate(node => node.scrollLeft)).toBe(horizontal);
+
+  await page.getByRole("button", { name: "Institution search" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Find an institution" })).toBeVisible();
+});
