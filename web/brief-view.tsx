@@ -21,6 +21,23 @@ const retrieval = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
 });
 
+function Sparkline({ facts, label }: { facts: (Fact | undefined)[]; label: string }) {
+  const values = facts.map(fact => fact?.status === "available" ? fact.value : undefined);
+  const available = values.filter(value => value !== undefined);
+  if (available.length < 2) return <span title="Insufficient trend data" aria-label="Insufficient trend data">—</span>;
+
+  const low = Math.min(...available);
+  const high = Math.max(...available);
+  const points = values.flatMap((value, i) => value === undefined ? [] : [{
+    i, x: 3 + 52 * i / (values.length - 1), y: high === low ? 11 : 19 - 16 * (value - low) / (high - low),
+  }]);
+  const path = points.map(({ i, x, y }) => `${values[i - 1] === undefined ? "M" : "L"} ${x} ${y}`).join(" ");
+  return <svg className="metric-sparkline" viewBox="0 0 58 22" role="img" aria-label={`${label}, five-quarter trend`}>
+    <path d={path} />
+    {points.map(({ i, x, y }) => <circle key={i} cx={x} cy={y} r={i === values.length - 1 ? 2.5 : 1.6} />)}
+  </svg>;
+}
+
 function parseDate(value: string) {
   return new Date(`${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6)}T00:00:00Z`);
 }
@@ -174,7 +191,7 @@ export function BriefView({ brief, onBack, onRefresh, headingRef }: {
 
     <div className="financial-intro">
       <h2>Five-quarter financials</h2>
-      <p>Amounts in USD millions. Ratio changes in percentage points (pp).</p>
+      <p>Amounts in USD millions. Ratio changes in percentage points (pp). Trend charts scale to each metric and leave gaps for unavailable quarters.</p>
       {quarters.length > 0 && <p className="scroll-hint">Scroll each table horizontally to see all periods.</p>}
     </div>
     {!quarters.length && <p className="notice">No valid financial quarters were returned for this bank.</p>}
@@ -183,7 +200,7 @@ export function BriefView({ brief, onBack, onRefresh, headingRef }: {
       {group.id === "loan-portfolio" && <p className="group-note">Shares use total bank gross loans and leases. Occupancy rows break down nonfarm nonresidential.</p>}
       <div className="table-scroll" tabIndex={0} role="region" aria-label={`${group.label} financial table`}>
         <table className="financial-table" aria-labelledby={`${group.id}-heading`}>
-          <thead><tr><th scope="col">Metric</th><th scope="col">Basis</th>
+          <thead><tr><th scope="col">Metric</th><th scope="col">Basis</th><th scope="col" className="trend">Trend</th>
             {quarters.map(q => <th key={q.date} scope="col" className={q.date === latest?.date ? "latest" : undefined}>
               <time title={longDate.format(parseDate(q.date))} dateTime={isoDate(q.date)}>{shortDate.format(parseDate(q.date))}</time>
             </th>)}
@@ -198,6 +215,7 @@ export function BriefView({ brief, onBack, onRefresh, headingRef }: {
               </button>
             </th>
             <td className="basis" title={metrics[id].basis}>{basisLabels[metrics[id].basis]}</td>
+            <td className="trend"><Sparkline facts={quarters.map(q => q.facts[id])} label={metrics[id].label} /></td>
             {quarters.map(q => <td key={q.date} className={q.date === latest?.date ? "latest" : undefined}><CellValue item={q.facts[id]} /></td>)}
             <td className="delta"><CellValue item={byMetric.get(`${id}:YoY`)} /></td>
             <td className="delta"><CellValue item={byMetric.get(`${id}:QoQ`)} /></td>

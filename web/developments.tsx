@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { metrics } from "../src/metrics.js";
 import type { Fact } from "../src/brief.js";
 import type { MetricId } from "../src/metrics.js";
@@ -77,6 +78,8 @@ function Evidence({ signal, facts }: { signal: Signal; facts: ReadonlyMap<string
 function Observation({ group, facts, source, latest }: {
   group: Development; facts: ReadonlyMap<string, Fact>; source: string; latest: string | undefined;
 }) {
+  const [open, setOpen] = useState(false);
+  const evidenceId = useId();
   const context = group.related.find(signal => signal.metric === group.lead.metric &&
     signal.date === latest && (signal.date !== group.lead.date || signal.period !== group.lead.period)) ??
     group.related.find(signal => signal.metric === group.lead.metric && signal.date !== latest);
@@ -86,8 +89,11 @@ function Observation({ group, facts, source, latest }: {
       <p className="development-summary"><Statement signal={group.lead} /></p>
       {context && <p className="development-summary recent-context"><Statement signal={context} /></p>}
     </div>
-    <details className="development-details">
-      <summary>Evidence<span className="sr-only"> for {topicLabels[group.topic]}</span><Icon name="chevron" size={15} /></summary>
+    <button type="button" className="development-toggle" aria-expanded={open} aria-controls={evidenceId}
+      onClick={() => setOpen(value => !value)}>
+      Evidence<span className="sr-only"> for {topicLabels[group.topic]}</span><Icon name="chevron" size={15} />
+    </button>
+    <div className="development-details" id={evidenceId} hidden={!open}>
       <Evidence signal={group.lead} facts={facts} />
       {group.related.length > 0 && <details className="related-evidence">
         <summary>{group.related.length} related {group.related.length === 1 ? "movement" : "movements"}</summary>
@@ -97,7 +103,7 @@ function Observation({ group, facts, source, latest }: {
       {source.startsWith("https://api.fdic.gov/banks/") && <a className="source-link" href={source} target="_blank" rel="noreferrer">
         View BankFind financial records <Icon name="external" size={15} />
       </a>}
-    </details>
+    </div>
   </li>;
 }
 

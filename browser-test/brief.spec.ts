@@ -174,10 +174,10 @@ test("Key Developments switches engagement priority in place and opens evidence 
   const funding = general.getByRole("listitem").filter({ hasText: "FHLB advances" });
   await expect(funding).toHaveCount(1);
   await expect(funding.locator(".development-summary").first()).toContainText("to $147.00M");
-  await funding.locator("summary").first().click();
+  await funding.getByRole("button", { name: /Evidence for/ }).click();
   await funding.getByText(/related movements/).click();
   await expect(funding.getByText(/from \$95\.00M to \$0\.00M/)).toBeVisible();
-  await funding.locator("summary").first().click();
+  await funding.getByRole("button", { name: /Evidence for/ }).click();
   const assets = page.getByRole("table", { name: "Balance sheet" }).getByRole("cell", { name: "1,163.63", exact: true });
   await expect(assets).toBeVisible();
   if (process.env.M31_CAPTURE === "1") {
@@ -198,10 +198,14 @@ test("Key Developments switches engagement priority in place and opens evidence 
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: "docs/screenshots/m31-credit-risk-review.png", fullPage: false });
   }
-  const evidence = first.locator("summary").first();
+  const evidence = first.getByRole("button", { name: "Evidence for Asset quality" });
   await expect(evidence).toHaveAccessibleName("Evidence for Asset quality");
+  const closedBounds = await evidence.boundingBox();
   await evidence.focus();
   await page.keyboard.press("Enter");
+  await expect(evidence).toHaveAttribute("aria-expanded", "true");
+  expect(await evidence.boundingBox()).toEqual(closedBounds);
+  await expect(page.getByRole("img", { name: "Total assets, five-quarter trend" })).toBeVisible();
   await expect(first.getByText("3389:20250930:noncurrentRatio", { exact: true })).toBeVisible();
   await expect(first.getByText("3389:20260930:noncurrentRatio", { exact: true })).toBeVisible();
   await expect(first.locator(".development-evidence").first().getByText(/Increase in noncurrent ratio/)).toBeVisible();
