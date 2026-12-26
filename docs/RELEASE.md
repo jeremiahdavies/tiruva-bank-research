@@ -32,7 +32,7 @@ Tiruva V1 offers live FDIC research, both engagement focuses, and source-linked 
 3. Run `npm run build:release` and `npx cf deploy --prebuilt --mode release` using an authorized Cloudflare session. Keep the public Worker free of OpenAI bindings and scope deployment to the dedicated Worker and hostname.
 4. Verify public HTTPS, live FDIC lookup, both engagement focuses, evidence inspection, the empty catalog, and rejection of direct POST to `/api/meeting-prep`. Capture production screenshots after deployment.
 
-Cloudflare Workers Builds redeploys `tiruva-bank-research` on pushes to public `main`. The production trigger uses Node 24, runs `npm ci && npm run build:release`, then runs `npx cf deploy --prebuilt --mode release`. GitHub Actions continues to run the test suites.
+Cloudflare Workers Builds has a production trigger on pushes to public `main`. It uses Node 24, runs `npm ci && npm run build:release`, then runs `npx cf deploy --prebuilt --mode release`. Automatic deployment requires a user-owned Cloudflare build token. GitHub Actions continues to run the test suites.
 
 ## Gate for publishing AI recordings
 
