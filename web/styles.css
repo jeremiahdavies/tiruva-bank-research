@@ -98,21 +98,30 @@ select { appearance: none; padding: 0 31px 0 11px; }
 .brief-page { padding: 30px 0 38px; }
 .back-button { padding: 0; background: none; border: 0; color: var(--teal); display: inline-flex; align-items: center; gap: 5px; font-size: .84rem; font-weight: 620; }
 .back-button:hover { text-decoration: underline; }
-.brief-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 24px 0 21px; }
-.brief-kicker, .dialog-kicker { margin-bottom: 6px; color: var(--teal); font-size: .73rem; font-weight: 700; text-transform: uppercase; letter-spacing: .075em; }
-.institution-location { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .92rem; margin-top: 10px; }
-.report-date { border-left: 2px solid #94b1a3; background: var(--tint); padding: 9px 15px; flex-shrink: 0; min-width: 192px; }
+.brief-header { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 24px 0 20px; }
+.brief-kicker { margin-bottom: 4px; color: var(--muted); font-size: .78rem; font-weight: 600; }
+.dialog-kicker { margin-bottom: 6px; color: var(--teal); font-size: .73rem; font-weight: 700; text-transform: uppercase; letter-spacing: .075em; }
+.institution-location { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .92rem; margin-top: 8px; }
+.report-date { border-inline-start: 1px solid var(--strong-line); padding: 4px 12px; flex-shrink: 0; }
 .report-date span { color: var(--muted); display: block; font-size: .73rem; font-weight: 620; }
-.report-date strong { display: block; padding-top: 1px; font-size: .95rem; }
+.report-date strong { display: block; font-size: .875rem; font-variant-numeric: tabular-nums; }
 .institution-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
 .institution-details > div { min-width: 0; padding: 11px 14px; }
 .institution-details > div + div { border-left: 1px solid var(--line); }
 .institution-details dt, .dialog-method dt { color: var(--muted); font-size: .75rem; font-weight: 620; }
 .institution-details dd { margin-top: 2px; font-size: .86rem; font-weight: 670; overflow-wrap: anywhere; }
 .holder-rssd { color: var(--muted); font-size: .74rem; font-weight: 450; display: block; }
-.section-nav { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 8px 0 10px; border-bottom: 1px solid var(--strong-line); }
-.section-nav a { font-size: .8rem; font-weight: 650; text-decoration: none; padding: 3px 0; }
-.section-nav a:hover { text-decoration: underline; }
+.section-nav {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-block-start: 20px; padding-block-end: 16px; border-bottom: 1px solid var(--strong-line);
+}
+.section-nav a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px;
+  border: 1px solid var(--strong-line); border-radius: 999px; background: var(--paper);
+  font-size: .8125rem; font-weight: 600; line-height: 1.25; text-decoration: none;
+}
+.section-nav a:hover, .section-nav a:focus-visible { background: var(--tint); }
+.section-nav a:active { border-color: var(--teal); }
 .financial-intro { margin: 26px 0 13px; }
 .financial-intro h2, .sources-section h2 { font: 400 1.9rem/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
 .financial-intro .scroll-hint { display: none; }
@@ -185,12 +194,15 @@ select { appearance: none; padding: 0 31px 0 11px; }
   .page-intro p { font-size: .92rem; margin-top: 9px; }
   .search-layout { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
   .search-panel { padding-top: 17px; padding-bottom: 17px; }
-  .report-date { flex-shrink: 1; min-width: 0; }
-  .brief-header { align-items: start; flex-direction: column; gap: 11px; margin-top: 17px; }
+  .brief-page { padding-block-start: 24px; }
+  .brief-header { align-items: start; flex-direction: column; gap: 8px; margin-block: 16px; }
+  .report-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
   .institution-details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .institution-details > div { padding: 8px 12px; }
   .institution-details > div:nth-child(3) { border-left: 0; }
   .institution-details > div:nth-child(n + 3) { border-top: 1px solid var(--line); }
-  .section-nav { gap: 2px 13px; margin-top: 13px; }
+  .section-nav { margin-block-start: 16px; }
+  .section-nav a { min-height: 44px; padding-inline: 8px; }
   .financial-table th:first-child { width: 16%; }
   .financial-intro .scroll-hint { display: block; }
   .source-grid { grid-template-columns: 1fr; }
@@ -201,7 +213,7 @@ select { appearance: none; padding: 0 31px 0 11px; }
   :root { scroll-behavior: smooth; }
 }
 
-.developments { margin-top: 22px; scroll-margin-top: 12px; }
+.developments { margin-top: 24px; scroll-margin-top: 12px; }
 .developments-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
 .developments-heading h2 { font: 400 1.9rem/1.15 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
 .engagement-field { width: 216px; }
