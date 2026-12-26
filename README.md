@@ -2,7 +2,7 @@
 
 Prepare for an introductory bank management meeting, engagement planning session, or preliminary risk assessment using a five-quarter, source-linked brief. This portfolio project is designed for financial services advisory professionals working with community and regional banks, typically from $250 million to $30 billion in assets. It supports any active FDIC-insured bank.
 
-**Portfolio release.** Tiruva V1 provides live FDIC research and source-linked factual briefs. AI-assisted meeting preparation remains in validation. The production URL is [tiruva.io](https://tiruva.io/) once DNS onboarding is complete. [Release scope](docs/RELEASE.md)
+**Portfolio release.** Tiruva V1 provides live FDIC research and source-linked factual briefs. AI-assisted meeting preparation remains in validation. Live demo at [tiruva.io](https://tiruva.io/). [Release scope](docs/RELEASE.md)
 
 | Search and confirm an institution | Review a PointBank brief |
 |---|---|
