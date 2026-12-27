@@ -22,7 +22,7 @@ The product presents financial changes as prompts for discovery. The model may s
 | General Discovery | What changed in the bank's business, financial performance, or funding mix? What should we ask management first? | Growth and funding, earnings, capital, asset quality, loan mix. |
 | Credit Risk Review | Which credit changes or portfolio segments merit discussion? Which records would help define review scope? | Noncurrent loans and allowance, charge-offs, portfolio shifts, loan growth, capital and funding context. |
 
-Both templates use the same facts and calculations. The Key Developments section applies provisional thresholds to select candidate topics and orders up to five by engagement focus. Each topic exposes dated evidence and the calculation gates. The explicit **Generate Meeting Prep** action produces optional model-drafted discussion material for the selected engagement and factual snapshot.
+Both templates use the same facts and calculations. The Key Developments section applies provisional thresholds to select candidate topics and orders up to five by engagement focus. Each topic exposes dated evidence and the calculation gates. The explicit **Generate Meeting Prep** action produces optional model-drafted discussion material for the selected engagement and factual snapshot. The initial controlled beta will use explicit owner approval for a single versioned generation and a separate practitioner publication decision. Visitors will continue to receive the factual brief immediately. [Persistence contract](ANALYSIS_PERSISTENCE.md) · [Controlled beta](https://github.com/jeremiahdavies/tiruva-bank-research/issues/3)
 
 ## Text wireframe
 

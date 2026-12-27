@@ -3,8 +3,8 @@ import { buildBrief } from "./brief.js";
 import { validateMeetingOutput, prepareEvidence } from "./meeting-prep.js";
 import type { Engagement } from "./signal-config.js";
 import { engagements } from "./signal-config.js";
-import { snapshotId, toWire } from "./worker.js";
-import type { BriefResponse, MeetingResponse } from "./worker.js";
+import { snapshotId, toWire } from "./brief-wire.js";
+import type { BriefResponse, MeetingResponse } from "./factual-api.js";
 
 export interface RecordedExample {
   readonly certificate: string;
