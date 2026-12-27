@@ -44,23 +44,97 @@ test("Invalid, missing, inactive, wrong and ambiguous certificates do not reques
   }
 });
 
-test("Name search preserves ambiguity, validates phrase input and distinguishes an empty result", async () => {
-  let issued: URL | undefined;
-  const candidateRows = [
-    { CERT: 1, ACTIVE: 1, NAME: "First State Bank", STALP: "TX" },
-    { CERT: 2, ACTIVE: 1, NAME: "First State Bank", STALP: "TX" },
-  ];
+function directory(rows: readonly BankFindRow[]) {
+  const calls: URL[] = [];
   const client = new BankFindClient(async input => {
-    issued = new URL(String(input));
-    return issued.searchParams.get("filters")?.includes("Fictitious") ? envelope([]) : envelope(candidateRows, 50);
+    const url = new URL(String(input));
+    calls.push(url);
+    assert.equal(url.pathname, "/banks/institutions");
+    const filters = url.searchParams.get("filters") ?? "";
+    const name = /^ACTIVE:1 AND NAME:\/(.+)\/(?: AND STALP:([A-Z]{2}))?$/.exec(filters);
+    const cert = /^CERT:(\d+) AND ACTIVE:1(?: AND STALP:([A-Z]{2}))?$/.exec(filters);
+    assert.ok(name || cert, filters);
+    const region = (name ?? cert)?.[2];
+    const pattern = name ? new RegExp(`^(?:${name[1]})$`, "iu") : undefined;
+    const matches = rows.filter(row => row.ACTIVE === 1 && (!region || row.STALP === region)
+      && (pattern ? pattern.test(String(row.NAME)) : String(row.CERT) === cert?.[1]));
+    return envelope(matches.slice(0, Number(url.searchParams.get("limit"))), matches.length);
   });
-  const results = await client.searchActiveBanks("First State Bank", "tx");
-  assert.equal(results.total, 50);
-  assert.equal(results.truncated, true);
-  assert.deepEqual(results.candidates.map(row => row.certificate), ["1", "2"]);
-  assert.equal(issued?.searchParams.get("filters"), 'ACTIVE:1 AND NAME:"First State Bank" AND STALP:TX');
+  return { client, calls };
+}
+
+test("Non-fixture bank names support partials, case, spacing and punctuation with certificate lookup preserved", async () => {
+  const { client, calls } = directory([
+    { CERT: 5510, ACTIVE: 1, NAME: "Frost  Bank", STALP: "TX", NAMEHCR: "Cullen/Frost Bankers, Inc." },
+    { CERT: 11063, ACTIVE: 1, NAME: "First-Citizens Bank & Trust Company", STALP: "NC" },
+    { CERT: 6548, ACTIVE: 1, NAME: "U.S. Bank National Association", STALP: "OH" },
+    { CERT: 4297, ACTIVE: 1, NAME: "Capital One, National Association", STALP: "VA" },
+    { CERT: 999, ACTIVE: 0, NAME: "Frost Bank", STALP: "TX" },
+  ]);
+  const cases = [
+    ["Frost", "5510"], ["Frost Bank", "5510"], ["FROST BANK", "5510"], ["Frost  Bank", "5510"],
+    ["Frost\tBank", "5510"], ["First Citizens", "11063"], ["First/Citizens Bank", "11063"],
+    ["U.S. Bank", "6548"], ["US Bank", "6548"], ["Capital One National Assoc", "4297"],
+  ] as const;
+  for (const [query, cert] of cases) {
+    const result = await client.searchActiveBanks(query);
+    assert.deepEqual(result.candidates.map(bank => bank.certificate), [cert], query);
+    assert.equal(result.total, 1, query);
+    assert.equal(result.truncated, false, query);
+  }
+  const exact = await client.searchActiveBanks("5510", "tx");
+  assert.equal(exact.candidates[0]?.name, "Frost  Bank");
+  assert.equal(calls.at(-1)?.searchParams.get("filters"), "CERT:5510 AND ACTIVE:1 AND STALP:TX");
+  assert.equal((await client.searchActiveBanks("Frost", "CA")).total, 0);
+  assert.equal((await client.searchActiveBanks("Cullen/Frost Bankers")).total, 0);
   assert.equal((await client.searchActiveBanks("Fictitious Test Bank")).total, 0);
-  await assert.rejects(client.searchActiveBanks('First" OR CERT:*'), fails("input"));
+});
+
+test("Name search ranks exact and prefix matches, keeps ambiguous results, and retrieves exact names past the first page", async () => {
+  const { client, calls } = directory([
+    { CERT: 4, ACTIVE: 1, NAME: "The First State Bank", STALP: "TX" },
+    { CERT: 3, ACTIVE: 1, NAME: "First State Bank of Dallas", STALP: "TX" },
+    ...Array.from({ length: 20 }, (_, index) => ({
+      CERT: 100 + index, ACTIVE: 1, NAME: `First State Bank of Town ${index}`, STALP: "IA",
+    })),
+    { CERT: 1, ACTIVE: 1, NAME: "First  State Bank", STALP: "TX" },
+    { CERT: 2, ACTIVE: 1, NAME: "First-State Bank", STALP: "TX" },
+    { CERT: 5, ACTIVE: 1, NAME: "First State Bank", STALP: "IA" },
+  ]);
+  const broad = await client.searchActiveBanks("First State Bank");
+  assert.equal(broad.total, 25);
+  assert.equal(broad.truncated, true);
+  assert.equal(broad.candidates.length, 20);
+  assert.deepEqual(broad.candidates.slice(0, 4).map(bank => bank.certificate), ["1", "2", "5", "3"]);
+  assert.equal(new Set(broad.candidates.map(bank => bank.certificate)).size, 20);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.searchParams.get("limit") === "20"));
+  const narrowed = await client.searchActiveBanks("First State Bank", "tx");
+  assert.equal(narrowed.total, 4);
+  assert.equal(narrowed.truncated, false);
+  assert.deepEqual(narrowed.candidates.map(bank => bank.certificate), ["1", "2", "3", "4"]);
+  assert.equal(calls.length, 3);
+});
+
+test("Name search rejects filter syntax and invalid states before making any request", async () => {
+  const { client, calls } = directory([]);
+  for (const query of ['First" OR CERT:*', "Frost* OR ACTIVE:0", "Frost\\/Bank", "Frost /.* /", "Bank[abc]"]) {
+    await assert.rejects(client.searchActiveBanks(query), fails("input"), query);
+  }
+  await assert.rejects(client.searchActiveBanks("Frost", "TX OR ACTIVE:0"), fails("input"));
+  assert.equal(calls.length, 0);
+  assert.equal((await client.searchActiveBanks("Frost OR Bank")).total, 0);
+});
+
+test("Name search distinguishes an upstream failure from an empty result", async () => {
+  const offline = new BankFindClient(async () => { throw new Error("offline"); });
+  await assert.rejects(offline.searchActiveBanks("Frost"), fails("transport"));
+  const unavailable = new BankFindClient(async () => new Response(null, { status: 503 }));
+  await assert.rejects(unavailable.searchActiveBanks("Frost"), fails("http"));
+  const invalid = new BankFindClient(async () => {
+    return envelope([{ CERT: 5510, ACTIVE: 0, NAME: "Frost Bank" }]);
+  });
+  await assert.rejects(invalid.searchActiveBanks("Frost"), fails("response"));
 });
 
 test("Client separates HTTP, bad JSON, bad envelopes, row errors, and transport failures", async () => {

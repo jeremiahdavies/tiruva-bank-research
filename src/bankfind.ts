@@ -32,6 +32,27 @@ const institutionFields = [
   "NAME", "CERT", "CITY", "STALP", "ACTIVE", "FED_RSSD", "REGAGNT",
   "NAMEHCR", "RSSDHCR", "DATEUPDT",
 ];
+const searchLimit = 20;
+const nameSeparator = "[^a-z0-9]*";
+
+function namePatterns(phrase: string) {
+  // Only letters and numbers from the user enter the FDIC/Lucene expression.
+  const words = phrase.match(/[\p{L}\p{N}]+/gu) ?? [];
+  let separators = words.length - 1;
+  const name = words.map(word => {
+    if (!/^[a-z]{2,3}$/i.test(word)) return word;
+    separators += word.length - 1;
+    return [...word].join("[-.'’]*");
+  }).join(nameSeparator);
+  // Leading gaps combined with many flexible separators can exceed Lucene's
+  // automaton limits. Long phrases still get a normalized starts-with search.
+  const leading = separators <= 8 ? "(.*[^a-z0-9])?" : nameSeparator;
+  return { broad: `${leading}${name}.*`, exact: `${nameSeparator}${name}${nameSeparator}` };
+}
+
+function compactName(name: string): string {
+  return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
 
 export function readRecord(value: unknown): value is BankFindRow {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -75,6 +96,14 @@ function readInstitution(row: BankFindRow): Institution | undefined {
   };
 }
 
+function readCandidates(data: DataSet): Institution[] {
+  return data.rows.map(row => {
+    const candidate = readInstitution(row);
+    if (!candidate) throw new BankFindError("response", "BankFind returned an invalid active-bank candidate.");
+    return candidate;
+  });
+}
+
 function requireCertificate(value: unknown): string {
   const certificate = registryId(value);
   if (!certificate) throw new BankFindError("input", "Supply a positive numeric FDIC certificate.");
@@ -108,7 +137,7 @@ export class BankFindClient {
   async searchActiveBanks(query: string, state?: string): Promise<SearchResults> {
     const phrase = query.trim();
     const region = state?.trim().toUpperCase();
-    if (!/^[\p{L}\p{N}][\p{L}\p{N} .,&'’()/-]{0,99}$/u.test(phrase)
+    if (!/^[\p{L}\p{N}][\p{L}\p{N}\s.,&'’()/-]{0,99}$/u.test(phrase)
         || (region !== undefined && !/^[A-Z]{2}$/.test(region))) {
       throw new BankFindError("input", "Supply a bank name or FDIC certificate and an optional two-letter state.");
     }
@@ -121,16 +150,28 @@ export class BankFindClient {
       const candidates = data.total === 0 ? [] : [confirmInstitution(data, certificate)];
       return { candidates, total: data.total, truncated: false, source: data.source };
     }
-    const data = await this.read("institutions", {
-      filters: `ACTIVE:1 AND NAME:"${phrase.replace(/\//g, "\\/")}"${region ? ` AND STALP:${region}` : ""}`,
-      fields: institutionFields.join(","), limit: "20",
+    const search = (pattern: string) => this.read("institutions", {
+      filters: `ACTIVE:1 AND NAME:/${pattern}/${region ? ` AND STALP:${region}` : ""}`,
+      fields: institutionFields.join(","), limit: String(searchLimit),
     });
-    const candidates = data.rows.map(readInstitution);
-    if (candidates.some(candidate => candidate === undefined)) {
-      throw new BankFindError("response", "BankFind returned an invalid active-bank candidate.");
+    const { broad, exact } = namePatterns(phrase);
+    const data = await search(broad);
+    const candidates = new Map(readCandidates(data).map(bank => [bank.certificate, bank]));
+    const name = compactName(phrase);
+    const rank = (bank: Institution) => {
+      const candidate = compactName(bank.name);
+      if (candidate === name) return 0;
+      return candidate.startsWith(name) ? 1 : 2;
+    };
+    if (data.total > data.rows.length && [...candidates.values()].some(bank => rank(bank) > 0)) {
+      // FDIC's first page can omit identical legal names on broad searches.
+      const matches = await search(exact);
+      if (matches.source.index === data.source.index) {
+        for (const bank of readCandidates(matches)) candidates.set(bank.certificate, bank);
+      }
     }
-    return { candidates: candidates.filter(candidate => candidate !== undefined), total: data.total,
-      truncated: data.total > data.rows.length, source: data.source };
+    const ranked = [...candidates.values()].sort((a, b) => rank(a) - rank(b)).slice(0, searchLimit);
+    return { candidates: ranked, total: data.total, truncated: data.total > ranked.length, source: data.source };
   }
 
   async loadBank(certificate: string): Promise<Snapshot> {
