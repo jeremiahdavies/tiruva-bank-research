@@ -42,6 +42,8 @@ export function meetingSchema(evidenceIds: readonly string[]) {
 }
 
 export class MeetingError extends Error {
+  telemetry?: MeetingTelemetry;
+
   constructor(readonly code: "provider" | "timeout" | "invalid-output" | "invalid-evidence" | "input-limit", message: string) {
     super(message);
     this.name = "MeetingError";
@@ -140,8 +142,14 @@ export type MeetingTelemetry = {
   estimatedCostUsd: number | null;
 };
 
-export async function generateMeetingPrep(
+export function generateMeetingPrep(
   brief: Brief, groups: readonly Development[], engagement: Engagement, provider: MeetingProvider, signal: AbortSignal,
+) {
+  return generatePreparedMeetingPrep(groups.length ? prepareEvidence(brief, groups) : null, engagement, provider, signal);
+}
+
+export async function generatePreparedMeetingPrep(
+  evidence: ReturnType<typeof prepareEvidence> | null, engagement: Engagement, provider: MeetingProvider, signal: AbortSignal,
 ) {
   const start = Date.now();
   let usage: Usage | null = null;
@@ -155,14 +163,13 @@ export async function generateMeetingPrep(
     ) / 1_000_000 : null,
   });
   try {
-    if (!groups.length) {
+    if (!evidence) {
       const output: MeetingOutput = {
         status: "abstain", reason: "insufficient_evidence",
         explanations: [], managementQuestions: [], documentRequests: [], furtherResearch: [],
       };
       return { output, telemetry: { ...telemetry(), estimatedCostUsd: 0 } };
     }
-    const evidence = prepareEvidence(brief, groups);
     const deadline = AbortSignal.timeout(meetingConfig.timeoutMs);
     modelCalls = 1;
     let result: ProviderResult;
@@ -183,7 +190,8 @@ export async function generateMeetingPrep(
     return { output, telemetry: telemetry() };
   } catch (error) {
     if (error instanceof MeetingError) {
-      console.info(JSON.stringify({ event: "meeting_prep", status: error.code, engagement, ...telemetry() }));
+      error.telemetry = telemetry();
+      console.info(JSON.stringify({ event: "meeting_prep", status: error.code, engagement, ...error.telemetry }));
     }
     throw error;
   }

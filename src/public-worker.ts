@@ -2,14 +2,14 @@ import { BankFindClient } from "./bankfind.js";
 import { approvedExamples } from "./approved-examples.js";
 import { exampleSummary, recordedBrief } from "./recorded-examples.js";
 import type { RecordedExample } from "./recorded-examples.js";
-import { createApi, failure, json } from "./worker.js";
+import { createFactualApi, failure, json } from "./factual-api.js";
+import type { BankSource } from "./factual-api.js";
 
-type BankSource = Parameters<typeof createApi>[0];
 type RateLimiter = { limit: (options: { key: string }) => Promise<{ success: boolean }> };
 type PublicEnv = { FDIC_LIMIT?: RateLimiter };
 
 export function createPublicApi(source: BankSource, examples: readonly RecordedExample[] = approvedExamples) {
-  const facts = createApi(source, undefined, { publicMode: true });
+  const facts = createFactualApi(source, "public");
   return {
     async fetch(request: Request, env: PublicEnv): Promise<Response> {
       const url = new URL(request.url);

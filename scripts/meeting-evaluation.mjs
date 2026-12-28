@@ -38,7 +38,7 @@ for (const fixture of ["3389", "58281", "18053", "3510", "sparse"]) {
       return snapshot;
     },
     async searchActiveBanks() { throw new Error("Unexpected search"); },
-  }, provider);
+  }, provider, { offlineEvaluation: true });
   const origin = "https://local.example";
   const startBrief = performance.now();
   const factual = await api.fetch(new Request(`${origin}/api/brief?cert=${certificate}`));

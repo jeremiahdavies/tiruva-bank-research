@@ -2,13 +2,18 @@ import { build } from "esbuild";
 import { Miniflare, Response as LocalResponse } from "miniflare";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { analysisBinding, analysisPersistence } from "./analysis-local-binding.mjs";
 
 const fixtureMode = process.argv.includes("--fixtures");
 const publicMode = process.argv.includes("--public");
-if (publicMode && fixtureMode) throw new Error("Choose either the public build or the fixture runtime.");
-const openAiKey = fixtureMode || publicMode ? "" : process.env.OPENAI_API_KEY?.trim();
+const analysisMode = process.argv.includes("--analysis");
+if ([fixtureMode, publicMode, analysisMode].filter(Boolean).length > 1) {
+  throw new Error("Choose one local runtime mode.");
+}
+const openAiKey = analysisMode ? process.env.OPENAI_API_KEY?.trim() : "";
 const port = Number(process.env.BRIEF_PORT ?? 3000);
 const host = process.env.BRIEF_HOST ?? "127.0.0.1";
+if (analysisMode && host !== "127.0.0.1") throw new Error("The local analysis runner requires loopback access.");
 const fromRoot = path => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const release = ".cloudflare/output/v1/workers/default";
 const compiled = publicMode ? undefined : await build({
@@ -23,10 +28,14 @@ const contents = compiled?.outputFiles[0].text ?? await readFile(fromRoot(`${rel
 
 const runtime = new Miniflare({
   host, port,
+  ...(analysisMode ? { resourcePersistencePath: analysisPersistence } : {}),
   workers: [{
     config: {
       name: "bank-research-assistant",
-      ...(releaseConfig ? { env: releaseConfig.env } : openAiKey ? { env: { OPENAI_API_KEY: { type: "text", value: openAiKey } } } : {}),
+      ...(releaseConfig ? { env: releaseConfig.env } : analysisMode ? { env: {
+        ANALYSIS_DB: analysisBinding,
+        ...(openAiKey ? { OPENAI_API_KEY: { type: "text", value: openAiKey } } : {}),
+      } } : {}),
       compatibilityDate: releaseConfig?.compatibilityDate ?? "2026-12-21",
       manifest: {
         mainModule: "worker.js",

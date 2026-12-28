@@ -13,7 +13,7 @@ Select **General Discovery** or **Credit Risk Review**, then choose **Generate M
 
 ## Local review and evaluation
 
-Run `npm run dev` in a session that provides the authorized `OPENAI_API_KEY` to enable the live provider on the local Worker. With no key, the application still serves factual briefs. Use `npm run build:web` and `npm run serve -- --fixtures` to review the visibly labeled mock interface. Keep paid generation in a private local session during review.
+The local application serves factual briefs by default. An explicitly authorized private run requires a migrated local D1 binding, an approved analysis identity, an enabled budget policy, and the provider key. [Runbook](ANALYSIS_PERSISTENCE.md#local-migration-and-rollout) Use `npm run build:web` and `npm run serve -- --fixtures` to review the visibly labeled mock interface. Keep paid generation in a private local session during review.
 
 Run the matrix with a new output filename:
 

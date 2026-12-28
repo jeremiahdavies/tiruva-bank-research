@@ -45,7 +45,7 @@ Independent review applies to AI recordings. The private generation and evaluati
 
 Cloudflare Static Assets serves the React build. Only requests under `/api/*` go to the Worker before asset resolution. Live bank search and factual lookups use a per-address Workers rate limiter of 30 requests per 60 seconds per Cloudflare location. If the limiter is unavailable, the live lookup returns a recoverable error. The source client already bounds query sizes, fields, endpoints, and request timeouts. The public Worker rejects every meeting-prep request before reading any payment or provider configuration. Recorded examples use a dedicated endpoint; live briefs have no attached history or generated output. The approved catalog starts empty.
 
-The private development entry point retains opt-in live generation. The public-build local verification command is `npm run build:release && npm run serve -- --public`. Only the private development entry point reads an OpenAI key.
+The private entry point requires a local D1 binding, an approved versioned job and a budget reservation for managed live generation. See the [local migration and recovery runbook](ANALYSIS_PERSISTENCE.md#local-migration-and-rollout). Issue #4 remains a release blocker for publication. The public-build local verification command is `npm run build:release && npm run serve -- --public`. Only the private development entry point reads an OpenAI key.
 
 ## Local release verification
 

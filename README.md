@@ -37,7 +37,7 @@ npm run serve -- --public
 npm run --silent brief -- --fixture 3389
 ```
 
-The public build runs without model access. In a private session, use an authorized `OPENAI_API_KEY` in the process environment, or load it from an ignored dotenv file using Node's `--env-file` option. Generation is optional and incurs provider charges. [Private workflow, evaluation and limitations](docs/MEETING_PREP.md) · [Release procedure](docs/RELEASE.md)
+Default development and the public build serve factual briefs. For a separately authorized private pilot, migrate the local D1 store, inspect and approve the current analysis ID, set explicit budget limits, then start the loopback runner with `npm run serve -- --analysis` and an authorized `OPENAI_API_KEY`. The key alone cannot enable generation. Use the operator commands in the runbook to check stale approvals, recover expired jobs, and reconcile verified charges. [Private setup and recovery](docs/ANALYSIS_PERSISTENCE.md#local-migration-and-rollout) · [Release gate](docs/RELEASE.md#gate-for-publishing-ai-recordings)
 
 ## Architecture and data
 
