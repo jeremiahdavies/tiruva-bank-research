@@ -195,6 +195,50 @@ test("Daily, monthly and in-flight limits atomically admit only one of two diffe
   }
 });
 
+test("Delayed dispatch never calls the provider and expiry preserves conservative accounting", async t => {
+  const provider: MeetingProvider = { mode: "mocked", async generate() { assert.fail("Provider must not run"); } };
+  const job = await input();
+  await t.test("dispatch check response arrives too late for the provider deadline", async t => {
+    const { store, policy } = await localDatabase(t);
+    await store.approve(job, approved);
+    await policy(maxCallMicrousd, maxCallMicrousd, 1);
+    const dispatchDeadline = store.dispatchDeadline.bind(store);
+    t.mock.method(store, "dispatchDeadline", async (id: string, token: string) => {
+      assert.equal(await dispatchDeadline(id, "wrong-token"), null);
+      const deadline = await dispatchDeadline(id, token);
+      assert.ok(deadline);
+      // Advance only the executor's wall clock after D1 has returned its answer.
+      t.mock.method(Date, "now", () => deadline - 1);
+      return deadline;
+    });
+    await assert.rejects(executeApprovedAnalysis(store, job.id, job, provider, signal()), analysisError("dispatch-denied"));
+    t.mock.restoreAll();
+    assert.equal((await store.job(job.id))?.state, "failed");
+    assert.equal((await store.job(job.id))?.settled_microusd, 0);
+    assert.equal((await store.budget())?.daily_reserved, 0);
+    assert.equal(await store.claim(job), null);
+  });
+  await t.test("claim expires in D1 before dispatch", async t => {
+    const { db, store, policy } = await localDatabase(t);
+    await store.approve(job, approved);
+    await policy(maxCallMicrousd, maxCallMicrousd, 1);
+    const claim = store.claim.bind(store);
+    t.mock.method(store, "claim", async () => {
+      const token = await claim(job);
+      assert.ok(token);
+      await db.prepare("UPDATE analysis_jobs SET lease_until = unixepoch() - 1 WHERE id = ?").bind(job.id).run();
+      return token;
+    });
+    await assert.rejects(executeApprovedAnalysis(store, job.id, job, provider, signal()), analysisError("dispatch-denied"));
+    t.mock.restoreAll();
+    const audit = await store.job(job.id);
+    assert.equal(audit?.state, "uncertain");
+    assert.equal(audit?.outcome, "lease-expired");
+    assert.equal((await store.budget())?.daily_reserved, maxCallMicrousd);
+    assert.equal(await store.claim(job), null);
+  });
+});
+
 test("Expired reservations survive restart, require reconciliation, and never retry", async t => {
   const { db, store, policy, restart } = await localDatabase(t);
   const first = await input();
@@ -213,6 +257,10 @@ test("Expired reservations survive restart, require reconciliation, and never re
   assert.equal(await restarted.claim(first), null);
   assert.equal(await restarted.reconcile(first.id, 0, approved, "Verified zero spend with provider"), true);
   assert.equal(await restarted.reconcile(first.id, 0, approved, "Duplicate"), false);
+  const audit = await restarted.job(first.id);
+  assert.equal(audit?.reconciled_by, approved);
+  assert.equal(audit?.reconciliation_note, "Verified zero spend with provider");
+  assert.ok(audit?.reconciled_at);
   assert.ok(await restarted.claim(next));
   assert.equal(await restarted.claim(first), null);
 });

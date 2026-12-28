@@ -1,11 +1,12 @@
 import { analysisVersion, canonicalJson } from "./analysis-input.js";
 import type { AnalysisInput } from "./analysis-input.js";
 import type { AnalysisStore } from "./analysis-store.js";
+import { meetingConfig } from "./meeting-config.js";
 import { generatePreparedMeetingPrep, MeetingError } from "./meeting-prep.js";
 import type { MeetingProvider } from "./meeting-prep.js";
 
 export class AnalysisError extends Error {
-  constructor(readonly code: "approval-required" | "stale" | "already-attempted" | "reservation-denied" | "accounting-unavailable") {
+  constructor(readonly code: "approval-required" | "stale" | "already-attempted" | "reservation-denied" | "dispatch-denied" | "accounting-unavailable") {
     super("Meeting prep is unavailable for this request. The factual brief is still available.");
   }
 }
@@ -41,6 +42,14 @@ export async function executeApprovedAnalysis(
     const token = await store.claim(input);
     if (!token) throw new AnalysisError("reservation-denied");
 
+    const deadline = await store.dispatchDeadline(input.id, token);
+    // The result may have been delayed after D1 evaluated the lease. Leave the
+    // full provider timeout available, and do not await anything before dispatch.
+    if (deadline === null || deadline <= Date.now() + meetingConfig.timeoutMs || signal.aborted) {
+      await store.cancelBeforeDispatch(input.id, token);
+      await store.recoverExpired();
+      throw new AnalysisError("dispatch-denied");
+    }
     let result;
     try {
       result = await generatePreparedMeetingPrep(input.evidence, input.engagement, provider, signal);

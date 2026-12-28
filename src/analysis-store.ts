@@ -28,6 +28,12 @@ type Job = {
   reserved_microusd: number;
   settled_microusd: number | null;
   outcome: string | null;
+  lease_until: number | null;
+  reserved_at: string | null;
+  finished_at: string | null;
+  reconciled_by: string | null;
+  reconciled_at: string | null;
+  reconciliation_note: string | null;
 };
 type Saved = {
   snapshot_id: string;
@@ -58,7 +64,8 @@ export class AnalysisStore {
 
   job(id: string) {
     return this.db.prepare(`SELECT id, state, certificate, engagement, approved_by, approved_at,
-      reserved_microusd, settled_microusd, outcome FROM analysis_jobs WHERE id = ?`).bind(id).first<Job>();
+      reserved_microusd, settled_microusd, outcome, lease_until, reserved_at, finished_at,
+      reconciled_by, reconciled_at, reconciliation_note FROM analysis_jobs WHERE id = ?`).bind(id).first<Job>();
   }
 
   budget() {
@@ -109,6 +116,22 @@ export class AnalysisStore {
           input.evidence.serialized, input.id, token),
     ]);
     return claimed?.meta.changes === 1 ? token : null;
+  }
+
+  async dispatchDeadline(id: string, token: string) {
+    const job = await this.db.prepare(`SELECT lease_until FROM analysis_jobs
+      WHERE id = ? AND claim_token = ? AND state = 'running'
+        AND lease_until * 1000 > unixepoch('subsec') * 1000 + ?
+        AND EXISTS (SELECT 1 FROM analysis_policy WHERE id = 1 AND enabled = 1)`)
+      .bind(id, token, meetingConfig.timeoutMs).first<{ lease_until: number }>();
+    return job ? job.lease_until * 1000 : null;
+  }
+
+  async cancelBeforeDispatch(id: string, token: string) {
+    await this.db.prepare(`UPDATE analysis_jobs SET state = 'failed', outcome = 'dispatch-denied',
+      settled_microusd = 0, finished_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND claim_token = ? AND state = 'running' AND lease_until > unixepoch()`)
+      .bind(id, token).run();
   }
 
   async finish(id: string, token: string, result: {
